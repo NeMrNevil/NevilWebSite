@@ -71,16 +71,6 @@
   body.light-theme .volume-slider::-webkit-slider-thumb { background: #111; }
   body.light-theme .volume-slider::-moz-range-thumb { background: #111; }
 
-  body.light-theme .ip-badge {
-    background: rgba(255,255,255,.7);
-    border-color: rgba(0,0,0,.12);
-    color: #111;
-    box-shadow: 0 6px 20px rgba(0,0,0,.12);
-  }
-  body.light-theme .ip-badge .ip-label { color: rgba(0,0,0,.45); }
-  body.light-theme .ip-badge .ip-value { color: #111; }
-  body.light-theme .ip-badge .ip-dot { background: #22c55e; }
-
   body.light-theme .roulette-panel {
     background: rgba(238,240,244,.92);
   }
@@ -421,62 +411,6 @@ body.light-theme .theme-toggle .icon-moon{ opacity:1; transform:rotate(0) scale(
 /* ============================================================
    IP BADGE
    ============================================================ */
-.ip-badge{
-  position:fixed;
-  top:20px;
-  left:50%;
-  transform:translateX(-50%);
-  z-index:9999;
-  display:flex;
-  align-items:center;
-  gap:10px;
-  height:40px;
-  padding:0 18px;
-  border-radius:20px;
-  border:1px solid rgba(255,255,255,.15);
-  background:rgba(0,0,0,.55);
-  backdrop-filter:blur(14px);
-  -webkit-backdrop-filter:blur(14px);
-  color:#fff;
-  font-size:13px;
-  letter-spacing:1px;
-  box-shadow:0 6px 20px rgba(0,0,0,.35);
-  transition:background .3s ease, border-color .3s ease, color .3s ease,
-             opacity .4s ease, transform .4s ease;
-  opacity:0;
-  pointer-events:none;
-}
-.ip-badge.show{
-  opacity:1;
-  pointer-events:auto;
-}
-.ip-badge .ip-dot{
-  width:8px;
-  height:8px;
-  border-radius:50%;
-  background:#22c55e;
-  box-shadow:0 0 8px rgba(34,197,94,.8);
-  animation:ipPulse 2s ease-in-out infinite;
-}
-@keyframes ipPulse{
-  0%,100% { opacity:1; transform:scale(1); }
-  50% { opacity:.55; transform:scale(.85); }
-}
-.ip-badge .ip-label{
-  color:rgba(255,255,255,.5);
-  text-transform:uppercase;
-  font-size:10px;
-  letter-spacing:2px;
-  font-weight:500;
-}
-.ip-badge .ip-value{
-  color:#fff;
-  font-weight:600;
-  font-family:'JetBrains Mono', 'SF Mono', Consolas, monospace;
-  letter-spacing:.5px;
-}
-
-
 /* === Extra visual effects === */
 
 body .card{
@@ -1060,8 +994,16 @@ body.light-theme #interactiveParticles { opacity: .35; }
   .win-banner{ padding:24px 36px; }
   .win-banner .wb-amount{ font-size:36px; }
   .win-banner .wb-emoji{ font-size:36px; }
-  .ip-badge{ font-size:11px; padding:0 14px; height:36px; }
 }
+
+#pages{ position:fixed; inset:0; display:flex; z-index:10; transition:transform .7s cubic-bezier(.7,0,.2,1); }
+.page{ flex:0 0 100%; height:100%; position:relative; }
+.page-home{ perspective:1400px; }
+.page-stub{ position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); white-space:nowrap; color:rgba(255,255,255,.4); letter-spacing:2px; font-size:14px; }
+body.light-theme .page-stub{ color:rgba(0,0,0,.4); }
+.page-dots{ position:fixed; bottom:18px; left:50%; transform:translateX(-50%); z-index:11; display:flex; gap:10px; }
+.page-dots button{ width:8px; height:8px; border:0; border-radius:50%; background:rgba(128,128,128,.45); cursor:pointer; }
+.page-dots button.on{ background:#888; transform:scale(1.35); }
 </style>
 </head>
 <body>
@@ -1073,12 +1015,8 @@ body.light-theme #interactiveParticles { opacity: .35; }
 
 <canvas id="bg"></canvas>
 
-<div class="ip-badge" id="ipBadge">
-  <span class="ip-dot"></span>
-  <span class="ip-label">IP</span>
-  <span class="ip-value" id="ipValue">—</span>
-</div>
-
+<div id="pages">
+<section class="page page-home">
 <div class="card" id="profileCard">
   <div class="card-inner" id="cardInner">
     <div class="avatar-wrap">
@@ -1090,6 +1028,14 @@ body.light-theme #interactiveParticles { opacity: .35; }
     <div class="socials" id="socials"></div>
   </div>
 </div>
+
+</section>
+<section class="page">
+  <!-- вторая страница: сюда добавляй новое -->
+  <div class="page-stub">скоро тут что-то будет</div>
+</section>
+</div>
+<div class="page-dots" id="pageDots"><button aria-label="Страница 1" class="on"></button><button aria-label="Страница 2"></button></div>
 
 <button class="roulette-trigger" id="rouletteTrigger" title="Рулетка" aria-label="Открыть рулетку">
   <svg viewBox="0 0 24 24">
@@ -1137,7 +1083,7 @@ body.light-theme #interactiveParticles { opacity: .35; }
         <span>Выплата: <b id="payoutEl">0</b> ₽</span>
       </div>
       <div class="rp-footer">
-        <span>ЛКМ — поставить 10 ₽</span>
+        <span>ЛКМ — поставить 10 ₽ (с Shift — 100 ₽)</span>
         <span>ПКМ — снять</span>
       </div>
     </div>
@@ -1254,48 +1200,6 @@ overlay.addEventListener('click', () => {
   });
 })();
 
-// === IP ===
-(function(){
-  const ipBadge = document.getElementById('ipBadge');
-  const ipValue = document.getElementById('ipValue');
-  if (!ipBadge || !ipValue) return;
-
-  function showBadge(){
-    setTimeout(() => ipBadge.classList.add('show'), 900);
-  }
-
-  function fetchIP(){
-    const sources = [
-      { url: 'https://api.ipify.org?format=json', key: 'ip' },
-      { url: 'https://ipapi.co/json/',            key: 'ip' },
-      { url: 'https://api.ipify.org',             raw: true }
-    ];
-    let idx = 0;
-    function tryNext(){
-      if (idx >= sources.length) {
-        ipValue.textContent = 'недоступен';
-        return;
-      }
-      const src = sources[idx++];
-      fetch(src.url, { cache: 'no-store' })
-        .then(r => src.raw ? r.text() : r.json())
-        .then(data => {
-          const ip = src.raw ? data.trim() : data[src.key];
-          if (ip && typeof ip === 'string' && ip.length > 0) {
-            ipValue.textContent = ip;
-          } else {
-            tryNext();
-          }
-        })
-        .catch(() => tryNext());
-    }
-    tryNext();
-  }
-
-  fetchIP();
-  showBadge();
-})();
-
 // === КАНВАС ФОНА ===
 const canvas = document.getElementById('bg');
 const ctx = canvas.getContext('2d');
@@ -1322,7 +1226,8 @@ window.addEventListener('resize', resize);
 function isLight(){ return document.body.classList.contains('light-theme'); }
 
 function draw() {
-  time += 0.006;
+  const beat = window.beat || 0;
+  time += 0.006 + beat * 0.02;
   ctx.clearRect(0, 0, w, h);
 
   const light = isLight();
@@ -1336,15 +1241,15 @@ function draw() {
 
   glows.forEach(g => {
     const grad = ctx.createRadialGradient(g.x, g.y, 0, g.x, g.y, g.r);
-    grad.addColorStop(0, `rgba(${baseCol},${g.a})`);
+    grad.addColorStop(0, `rgba(${baseCol},${g.a * (1 + beat * 0.8)})`);
     grad.addColorStop(1, `rgba(${baseCol},0)`);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
   });
 
   particles.forEach(p => {
-    p.x += p.vx;
-    p.y += p.vy;
+    p.x += p.vx * (1 + beat * 5);
+    p.y += p.vy * (1 + beat * 5);
     if (p.x < -10) p.x = w + 10;
     if (p.x > w + 10) p.x = -10;
     if (p.y < -10) p.y = h + 10;
@@ -1352,7 +1257,7 @@ function draw() {
 
     const pulse = 0.55 + Math.sin(time * 1.5 + p.phase) * 0.45;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, p.r * (1 + beat * 1.5), 0, Math.PI * 2);
     ctx.fillStyle = `rgba(${baseCol},${p.a * pulse})`;
     ctx.fill();
   });
@@ -1380,7 +1285,7 @@ function draw() {
     ctx.lineWidth = 1.2;
     for (let x = -80; x <= w + 80; x += 8) {
       const y = h * (0.18 + i * 0.22)
-        + Math.sin(x * 0.004 + time * (0.8 + i * 0.12) + i) * (45 + i * 18)
+        + Math.sin(x * 0.004 + time * (0.8 + i * 0.12) + i) * (45 + i * 18) * (1 + beat * 0.9)
         + Math.sin(x * 0.009 - time * 0.6) * 22;
       if (x === -80) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
@@ -1516,13 +1421,14 @@ function render() {
 
   function frame(){
     ctx.clearRect(0,0,w,h);
+    const beat = window.beat || 0;
     const light = document.body.classList.contains('light-theme');
     const col = light ? '0,0,0' : '255,255,255';
     const alpha = light ? .5 : .62;
 
     for(let i=0;i<particles.length;i++){
       const p = particles[i];
-      p.x += p.vx; p.y += p.vy;
+      p.x += p.vx * (1 + beat * 6); p.y += p.vy * (1 + beat * 6);
       if(p.x < -20) p.x = w+20;
       if(p.x > w+20) p.x = -20;
       if(p.y < -20) p.y = h+20;
@@ -1538,7 +1444,7 @@ function render() {
         }
       }
       ctx.beginPath();
-      ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.arc(p.x,p.y,p.r * (1 + beat * 1.6),0,Math.PI*2);
       ctx.fillStyle = `rgba(${col},${alpha})`;
       ctx.fill();
     }
@@ -1548,7 +1454,7 @@ function render() {
         const dx=a.x-b.x, dy=a.y-b.y;
         const dist=Math.hypot(dx,dy);
         if(dist < 115){
-          const al=(1-dist/115)*.14;
+          const al=(1-dist/115)*(.14 + beat * .18);
           ctx.strokeStyle=`rgba(${col},${al})`;
           ctx.lineWidth=1;
           ctx.beginPath();
@@ -1780,7 +1686,8 @@ function render() {
       div.dataset.idx = idx;
 
       if (c.type !== 'empty') {
-        div.addEventListener('click', (e) => { e.preventDefault(); placeBet(idx); });
+        div.addEventListener('click', (e) => { e.preventDefault(); placeBet(idx, e.shiftKey ? 100 : 10); });
+        div.addEventListener('mousedown', (e) => { if (e.shiftKey) e.preventDefault(); });
         div.addEventListener('contextmenu', (e) => { e.preventDefault(); removeBet(idx); });
       }
       betTable.appendChild(div);
@@ -1789,10 +1696,9 @@ function render() {
     updateBetInfo();
   }
 
-  function placeBet(cellIdx){
+  function placeBet(cellIdx, amount){
     const cell = CELLS[cellIdx];
     if (!cell || cell.type === 'empty') return;
-    const amount = 10;
     if (balance < amount) return;
     balance -= amount; currentBet += amount;
     const existing = bets.find(b => b.cellIdx === cellIdx);
@@ -1948,6 +1854,80 @@ function render() {
       trigger.classList.remove('active');
     }
   });
+})();
+</script>
+
+<script>
+// === РИТМ МУЗЫКИ: window.beat от 0 до 1 ===
+(function(){
+  const music = document.getElementById('bgMusic');
+  window.beat = 0;
+  // с file:// браузер не даёт читать звук (и заглушил бы музыку)
+  if (location.protocol === 'file:' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let ac, analyser, data, avg = 0, peak = 20;
+  music.addEventListener('play', () => {
+    if (!ac) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ac = new AC();
+      analyser = ac.createAnalyser();
+      analyser.fftSize = 1024;
+      analyser.smoothingTimeConstant = 0.5;
+      ac.createMediaElementSource(music).connect(analyser);
+      analyser.connect(ac.destination);
+      data = new Uint8Array(analyser.frequencyBinCount);
+      tick();
+    }
+    ac.resume();
+  });
+  function tick(){
+    analyser.getByteFrequencyData(data);
+    let bass = 0;
+    for (let i = 1; i < 7; i++) bass += data[i];   // басы, примерно 40–300 Гц
+    bass /= 6;
+    avg += (bass - avg) * 0.05;
+    const hit = Math.max(0, bass - avg * 0.9);
+    peak = Math.max(20, hit, peak * 0.995);
+    const target = music.paused ? 0 : Math.min(1, hit / peak);
+    window.beat += (target - window.beat) * (target > window.beat ? 0.6 : 0.12);
+    requestAnimationFrame(tick);
+  }
+})();
+
+// === ГОРИЗОНТАЛЬНОЕ ЛИСТАНИЕ ===
+(function(){
+  const pages = document.getElementById('pages');
+  const dots = document.querySelectorAll('#pageDots button');
+  let page = 0, lastWheel = 0, startX = 0, startY = 0;
+  function blocked(){
+    return !document.getElementById('overlay').classList.contains('hidden')
+        || document.getElementById('roulettePanel').classList.contains('open');
+  }
+  function go(n){
+    page = Math.max(0, Math.min(dots.length - 1, n));
+    pages.style.transform = `translateX(${-100 * page}%)`;
+    dots.forEach((d, i) => d.classList.toggle('on', i === page));
+  }
+  window.addEventListener('wheel', e => {
+    const now = Date.now(), fresh = now - lastWheel > 250;
+    lastWheel = now;
+    const delta = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    if (blocked() || !fresh || !delta) return;
+    go(page + Math.sign(delta));
+  }, { passive: true });
+  window.addEventListener('keydown', e => {
+    if (blocked() || e.target.tagName === 'INPUT') return;
+    if (['ArrowDown','ArrowRight','PageDown'].includes(e.key)) go(page + 1);
+    if (['ArrowUp','ArrowLeft','PageUp'].includes(e.key)) go(page - 1);
+  });
+  window.addEventListener('touchstart', e => { startX = e.touches[0].clientX; startY = e.touches[0].clientY; }, { passive: true });
+  window.addEventListener('touchend', e => {
+    if (blocked() || e.target.tagName === 'INPUT') return;
+    const dx = startX - e.changedTouches[0].clientX, dy = startY - e.changedTouches[0].clientY;
+    const d = Math.abs(dx) > Math.abs(dy) ? dx : dy;
+    if (Math.abs(d) > 60) go(page + Math.sign(d));
+  }, { passive: true });
+  dots.forEach((d, i) => d.addEventListener('click', () => go(i)));
 })();
 </script>
 
