@@ -1016,7 +1016,42 @@ body.light-theme .gallery{ border-color:rgba(0,0,0,.14); background:rgba(255,255
 .gal-count{ position:absolute; bottom:12px; left:50%; transform:translateX(-50%); padding:4px 12px; border-radius:10px; background:rgba(0,0,0,.5); color:#fff; font-size:13px; }
 .roulette-trigger, .theme-toggle, .sound-control{ transition:opacity .35s, visibility .35s; }
 body.page2 .roulette-trigger, body.page2 .theme-toggle, body.page2 .sound-control{ opacity:0 !important; visibility:hidden !important; pointer-events:none !important; }
-</style>
+/* на широком экране фото слева в пропорции 16:9, справа свободное место */
+@media (min-width:1100px){
+  .gallery{ inset:auto; left:32px; top:50%; transform:translateY(-50%); aspect-ratio:16/9; width:min(calc(100% - 512px), calc((100vh - 56px) * 16 / 9)); }
+}
+.dc{ display:none; }
+@media (min-width:1100px){
+  .dc{ display:flex; flex-direction:column; gap:14px; position:absolute; top:50%; transform:translateY(-50%); right:32px; left:calc(48px + min(100% - 512px, (100vh - 56px) * 16 / 9)); max-width:440px; max-height:calc(100% - 56px); overflow:auto; padding:22px; box-sizing:border-box; border-radius:18px; border:1px solid rgba(255,255,255,.14); background:rgba(0,0,0,.4); color:#fff; }
+}
+body.light-theme .dc{ border-color:rgba(0,0,0,.14); background:rgba(255,255,255,.6); color:#111; }
+.dc-head, .dc-act{ display:flex; gap:14px; align-items:center; min-width:0; }
+.dc img{ width:64px; height:64px; border-radius:12px; object-fit:cover; flex:none; }
+.dc .dc-head img{ border-radius:50%; }
+.dc-text{ min-width:0; overflow-wrap:anywhere; font-size:13px; line-height:1.45; }
+.dc-text b{ display:block; font-size:15px; }
+.dc-text span{ display:block; opacity:.65; }
+.dc-dot{ display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; }
+.dc-act{ padding-top:14px; border-top:1px solid rgba(128,128,128,.3); }
+/* виджет Discord: карточка профиля */
+@media (min-width:1100px){
+  .dc{ gap:12px; max-width:360px; }
+  .dc > *{ flex:none; }
+}
+.dc .dc-head{ flex-direction:column; align-items:flex-start; position:relative; }
+.dc .dc-head img{ width:84px; height:84px; border:5px solid #111; box-sizing:border-box; }
+body.light-theme .dc .dc-head img{ border-color:#fff; }
+.dc .dc-head b{ font-size:22px; }
+.dc .dc-act{ border:0; padding:12px; border-radius:12px; background:rgba(128,128,128,.18); }
+/* обводка с выступом вокруг аватарки */
+@media (min-width:1100px){
+  .dc, body.light-theme .dc{ border:2px solid #2c2c30; background:#0b0b0e; overflow:visible; }
+  body.light-theme .dc{ border-color:#cfcfd4; background:#f2f2f4; }
+  .dc .dc-head img, body.light-theme .dc .dc-head img{ position:relative; z-index:1; margin-top:-65px; border:0; }
+  .dc .dc-head::before{ content:""; position:absolute; left:-8px; top:-73px; width:100px; height:100px; box-sizing:border-box; border-radius:50%; border:2px solid #2c2c30; background:#0b0b0e; clip-path:inset(0 0 calc(50% - 1px) 0); }
+  body.light-theme .dc .dc-head::before{ border-color:#cfcfd4; background:#f2f2f4; }
+}
+</style></style>
 </head>
 <body>
 <canvas id="interactiveParticles"></canvas>
@@ -1044,6 +1079,7 @@ body.page2 .roulette-trigger, body.page2 .theme-toggle, body.page2 .sound-contro
 </section>
 <section class="page">
   <!-- вторая страница: сюда добавляй новое -->
+  <aside class="dc" id="dc"></aside>
   <div class="gallery" id="gallery">
     <img id="galImg" alt="фото" draggable="false">
     <div class="gal-msg" id="galMsg"></div>
@@ -2062,6 +2098,70 @@ window.addEventListener('load', () => {
 
 <!-- статистика: https://mrnevil.goatcounter.com -->
 <script data-goatcounter="https://mrnevil.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+
+<script>
+// === СТАТУС DISCORD (через Lanyard) ===
+window.addEventListener('load', () => {
+  const box = document.getElementById('dc');
+  if (typeof MY_DISCORD_ID === 'undefined') { box.remove(); return; }
+  const states = { online:['в сети','#23a55a'], idle:['отошёл','#f0b232'], dnd:['не беспокоить','#f23f43'], offline:['не в сети','#80848e'] };
+  function el(tag, cls, text){
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  }
+  function row(cls, picture, title, lines){
+    const r = el('div', cls), t = el('div', 'dc-text');
+    if (picture) { const i = el('img'); i.alt = ''; i.src = picture; i.onerror = () => i.remove(); r.append(i); }
+    t.append(el('b', '', title));
+    lines.filter(Boolean).forEach(l => t.append(el('span', '', l)));
+    r.append(t);
+    return r;
+  }
+  function art(a){
+    const img = a.assets && a.assets.large_image;
+    if (!img) return null;
+    if (img.startsWith('mp:')) return 'https://media.discordapp.net/' + img.slice(3);
+    return `https://cdn.discordapp.com/app-assets/${a.application_id}/${img}.png`;
+  }
+  async function update(){
+    try {
+      const res = await fetch('https://api.lanyard.rest/v1/users/' + MY_DISCORD_ID, { cache:'no-store' });
+      const json = await res.json();
+      if (!json.success) throw new Error('lanyard');
+      const d = json.data, u = d.discord_user;
+      const [label, color] = states[d.discord_status] || states.offline;
+      const avatar = u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=128` : 'https://cdn.discordapp.com/embed/avatars/0.png';
+      const custom = d.activities.find(a => a.type === 4);
+      const head = row('dc-head', avatar, u.global_name || u.username, ['@' + u.username, custom && custom.state]);
+      const status = el('span', '', label), dot = el('i', 'dc-dot');
+      dot.style.background = color;
+      status.prepend(dot);
+      head.lastChild.append(status);
+      const parts = [head];
+      const fixed = parts.length;
+      // сколько уже идёт игра
+      const since = a => {
+        const start = a.timestamps && a.timestamps.start;
+        if (!start) return '';
+        const m = Math.max(0, Math.floor((Date.now() - start) / 60000));
+        return m < 60 ? m + ' мин' : Math.floor(m / 60) + ' ч ' + (m % 60) + ' мин';
+      };
+      if (d.listening_to_spotify && d.spotify)
+        parts.push(row('dc-act', d.spotify.album_art_url, d.spotify.song, ['слушает Spotify', d.spotify.artist]));
+      d.activities.filter(a => a.type !== 4 && !(d.spotify && a.name === 'Spotify'))
+        .forEach(a => parts.push(row('dc-act', art(a), a.name, [a.details, a.state, since(a)])));
+      if (parts.length === fixed) parts.push(row('dc-act', null, 'Сейчас ничем не занят', []));
+      box.replaceChildren(...parts);
+    } catch (e) {
+      box.replaceChildren(el('div', 'dc-text', 'статус Discord сейчас недоступен'));
+    }
+  }
+  update();
+  setInterval(() => { if (!document.hidden) update(); }, 15000);
+});
+</script>
 
 </body>
 </html>

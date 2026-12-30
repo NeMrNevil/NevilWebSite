@@ -30,3 +30,12 @@ const MY_PHOTOS = [
   "photos/9.jpg",
   "photos/10.jpg",
 ];
+
+
+// Discord ID для виджета на второй странице (в кавычках!)
+const MY_DISCORD_ID = "804618528078168066";
+
+// Баннер для карточки Discord: картинка или gif рядом с index.html
+const MY_PROFILE = {
+  banner: "banner.png",
+};
