@@ -2125,9 +2125,10 @@ window.addEventListener('load', () => {
     if (img.startsWith('mp:')) return 'https://media.discordapp.net/' + img.slice(3);
     return `https://cdn.discordapp.com/app-assets/${a.application_id}/${img}.png`;
   }
+  let lastOk = 0;
   async function update(){
     try {
-      const res = await fetch('https://api.lanyard.rest/v1/users/' + MY_DISCORD_ID, { cache:'no-store' });
+      const res = await fetch('https://api.lanyard.rest/v1/users/' + MY_DISCORD_ID, { cache:'no-store', signal: AbortSignal.timeout(8000) });
       const json = await res.json();
       if (!json.success) throw new Error('lanyard');
       const d = json.data, u = d.discord_user;
@@ -2154,12 +2155,15 @@ window.addEventListener('load', () => {
         .forEach(a => parts.push(row('dc-act', art(a), a.name, [a.details, a.state, since(a)])));
       if (parts.length === fixed) parts.push(row('dc-act', null, 'Сейчас ничем не занят', []));
       box.replaceChildren(...parts);
+      lastOk = Date.now();
     } catch (e) {
-      box.replaceChildren(el('div', 'dc-text', 'статус Discord сейчас недоступен'));
+      if (Date.now() - lastOk > 120000) box.replaceChildren(el('div', 'dc-text', 'статус Discord сейчас недоступен'));
     }
   }
+  box.replaceChildren(el('div', 'dc-text', 'загрузка статуса...'));
   update();
   setInterval(() => { if (!document.hidden) update(); }, 15000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); });
 });
 </script>
 
