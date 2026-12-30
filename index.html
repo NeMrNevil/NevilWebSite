@@ -1004,6 +1004,18 @@ body.light-theme .page-stub{ color:rgba(0,0,0,.4); }
 .page-dots{ position:fixed; bottom:18px; left:50%; transform:translateX(-50%); z-index:11; display:flex; gap:10px; }
 .page-dots button{ width:8px; height:8px; border:0; border-radius:50%; background:rgba(128,128,128,.45); cursor:pointer; }
 .page-dots button.on{ background:#888; transform:scale(1.35); }
+.gallery{ position:absolute; inset:16px 32px 40px; border-radius:18px; overflow:hidden; border:1px solid rgba(255,255,255,.14); background:rgba(0,0,0,.35); touch-action:none; user-select:none; }
+body.light-theme .gallery{ border-color:rgba(0,0,0,.14); background:rgba(255,255,255,.4); }
+.gallery img{ width:100%; height:100%; object-fit:contain; cursor:zoom-in; transition:transform .15s; }
+.gallery.zoomed img{ cursor:grab; }
+.gallery.drag img{ cursor:grabbing; transition:none; }
+.gal-msg{ position:absolute; top:50%; left:0; right:0; text-align:center; color:#888; pointer-events:none; }
+.gal-nav{ position:absolute; top:50%; transform:translateY(-50%); width:48px; height:48px; border:0; border-radius:50%; background:rgba(0,0,0,.5); color:#fff; font-size:28px; cursor:pointer; }
+.gal-nav.prev{ left:16px; }
+.gal-nav.next{ right:16px; }
+.gal-count{ position:absolute; bottom:12px; left:50%; transform:translateX(-50%); padding:4px 12px; border-radius:10px; background:rgba(0,0,0,.5); color:#fff; font-size:13px; }
+.roulette-trigger, .theme-toggle, .sound-control{ transition:opacity .35s, visibility .35s; }
+body.page2 .roulette-trigger, body.page2 .theme-toggle, body.page2 .sound-control{ opacity:0 !important; visibility:hidden !important; pointer-events:none !important; }
 </style>
 </head>
 <body>
@@ -1032,7 +1044,13 @@ body.light-theme .page-stub{ color:rgba(0,0,0,.4); }
 </section>
 <section class="page">
   <!-- вторая страница: сюда добавляй новое -->
-  <div class="page-stub">скоро тут что-то будет</div>
+  <div class="gallery" id="gallery">
+    <img id="galImg" alt="фото" draggable="false">
+    <div class="gal-msg" id="galMsg"></div>
+    <button class="gal-nav prev" aria-label="Назад">‹</button>
+    <button class="gal-nav next" aria-label="Вперёд">›</button>
+    <div class="gal-count" id="galCount"></div>
+  </div>
 </section>
 </div>
 <div class="page-dots" id="pageDots"><button aria-label="Страница 1" class="on"></button><button aria-label="Страница 2"></button></div>
@@ -1907,6 +1925,7 @@ function render() {
     page = Math.max(0, Math.min(dots.length - 1, n));
     pages.style.transform = `translateX(${-100 * page}%)`;
     dots.forEach((d, i) => d.classList.toggle('on', i === page));
+    document.body.classList.toggle('page2', page === 1);
   }
   window.addEventListener('wheel', e => {
     const now = Date.now(), fresh = now - lastWheel > 250;
@@ -1929,6 +1948,112 @@ function render() {
   }, { passive: true });
   dots.forEach((d, i) => d.addEventListener('click', () => go(i)));
 })();
+</script>
+
+<script>
+// === ГАЛЕРЕЯ ===
+window.addEventListener('load', () => {
+  const list = typeof MY_PHOTOS !== 'undefined' ? [...MY_PHOTOS] : [];
+  // при каждом открытии сайта фото идут в случайном порядке
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  const box = document.getElementById('gallery');
+  const img = document.getElementById('galImg');
+  const msg = document.getElementById('galMsg');
+  const count = document.getElementById('galCount');
+  const navs = box.querySelectorAll('.gal-nav');
+  let n = 0, z = 1, x = 0, y = 0, down = null, moved = false;
+
+  function draw(){
+    const mx = box.clientWidth * (z - 1) / 2, my = box.clientHeight * (z - 1) / 2;
+    x = Math.max(-mx, Math.min(mx, x));
+    y = Math.max(-my, Math.min(my, y));
+    img.style.transform = `translate(${x}px, ${y}px) scale(${z})`;
+    box.classList.toggle('zoomed', z > 1);
+  }
+  // приближение к точке под курсором
+  function zoom(to, e){
+    to = Math.max(1, Math.min(5, to));
+    const r = box.getBoundingClientRect();
+    const cx = e.clientX - r.left - r.width / 2, cy = e.clientY - r.top - r.height / 2;
+    x = cx - (cx - x) * to / z;
+    y = cy - (cy - y) * to / z;
+    z = to;
+    draw();
+  }
+  function show(i){
+    if (!list.length) return;
+    n = (i + list.length) % list.length;
+    z = 1; x = y = 0; draw();
+    msg.textContent = '';
+    img.src = list[n];
+    count.textContent = `${n + 1} / ${list.length}`;
+  }
+  // ищем файл, при необходимости с другим расширением
+  function find(path){
+    const base = path.replace(/\.(png|jpe?g|webp|gif)$/i, '');
+    const names = [path, ...['.png','.jpg','.jpeg','.webp','.gif','.PNG','.JPG'].map(x => base + x)];
+    return new Promise(done => {
+      const probe = new Image();
+      let i = 0;
+      probe.onload = () => done(probe.getAttribute('src'));
+      probe.onerror = () => ++i < names.length ? probe.src = names[i] : done(null);
+      probe.src = names[0];
+    });
+  }
+  // пустые места в списке пропускаем
+  msg.textContent = 'загрузка...';
+  img.hidden = true; count.hidden = true; navs.forEach(b => b.hidden = true);
+  Promise.all(list.map(find)).then(found => {
+    list.splice(0, list.length, ...found.filter(Boolean));
+    if (!list.length) { msg.textContent = 'фото пока нет'; return; }
+    img.hidden = false; count.hidden = false; navs.forEach(b => b.hidden = false);
+    show(0);
+  });
+  navs[0].onclick = () => show(n - 1);
+  navs[1].onclick = () => show(n + 1);
+
+  // колесо: приближено, значит масштаб; не приближено, значит листаются страницы
+  box.addEventListener('wheel', e => {
+    if (z === 1 && !e.ctrlKey) return;
+    e.preventDefault(); e.stopPropagation();
+    zoom(z * (e.deltaY < 0 ? 1.2 : 1 / 1.2), e);
+  }, { passive: false });
+
+  img.addEventListener('pointerdown', e => {
+    down = { px: e.clientX, py: e.clientY, x, y };
+    moved = false;
+    img.setPointerCapture(e.pointerId);
+  });
+  img.addEventListener('pointermove', e => {
+    if (!down) return;
+    const dx = e.clientX - down.px, dy = e.clientY - down.py;
+    if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
+    if (z > 1 && moved) { box.classList.add('drag'); x = down.x + dx; y = down.y + dy; draw(); }
+  });
+  img.addEventListener('pointerup', e => {
+    if (!down) return;
+    const dx = e.clientX - down.px;
+    box.classList.remove('drag');
+    down = null;
+    if (!moved) zoom(z > 1 ? 1 : 2.5, e);
+    else if (z === 1 && Math.abs(dx) > 60) show(n - Math.sign(dx));
+  });
+  img.addEventListener('pointercancel', () => { down = null; box.classList.remove('drag'); });
+  ['touchstart','touchend'].forEach(t => box.addEventListener(t, e => e.stopPropagation(), { passive: true }));
+
+  // стрелки влево и вправо на второй странице листают фото
+  window.addEventListener('keydown', e => {
+    if (!document.querySelector('#pageDots button:nth-child(2)').classList.contains('on')) return;
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key === 'Escape') { z = 1; draw(); }
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.stopImmediatePropagation();
+    show(n + (e.key === 'ArrowRight' ? 1 : -1));
+  }, true);
+});
 </script>
 
 </body>

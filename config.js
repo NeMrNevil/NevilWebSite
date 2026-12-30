@@ -17,3 +17,16 @@ const MY_LINKS = {
   vk:       "https://vk.com/ТВОЙ_НИК",
 };
 
+// Фото для второй страницы: положи файлы в папку photos и перечисли их тут
+const MY_PHOTOS = [
+  "photos/1.jpg",
+  "photos/2.jpg",
+  "photos/3.jpg",
+  "photos/4.jpg",
+  "photos/5.jpg",
+  "photos/6.jpg",
+  "photos/7.jpg",
+  "photos/8.jpg",
+  "photos/9.jpg",
+  "photos/10.jpg",
+];
