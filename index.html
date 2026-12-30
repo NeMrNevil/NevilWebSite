@@ -1350,6 +1350,10 @@ function render() {
     a.target = '_blank';
     a.rel = 'noopener';
     a.innerHTML = `<svg viewBox="0 0 24 24">${s.icon}</svg>`;
+    // клики по ссылке уходят в статистику
+    const hit = () => window.goatcounter?.count?.({ path: 'click-' + s.id, title: s.name, event: true });
+    a.addEventListener('click', hit);
+    a.addEventListener('auxclick', e => { if (e.button === 1) hit(); });
     socialsEl.appendChild(a);
   });
 }
@@ -2055,6 +2059,9 @@ window.addEventListener('load', () => {
   }, true);
 });
 </script>
+
+<!-- статистика: https://mrnevil.goatcounter.com -->
+<script data-goatcounter="https://mrnevil.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 
 </body>
 </html>
