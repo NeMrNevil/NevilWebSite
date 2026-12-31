@@ -1,7 +1,7 @@
 // Файл сохранён из админ-панели
 const MY_NAME = "MrNevil";
 
-const MY_HINT = "dadanetnet";
+const MY_HINT = "aboba";
 
 const MY_AVATAR = "avatar.png";
 
