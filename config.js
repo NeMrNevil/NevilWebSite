@@ -24,6 +24,16 @@ const MY_PHOTOS = [
   "photos/3.png"
 ];
 
+const MY_TAGS = {
+  "photos/2.png": [
+    {
+      "x": 0.682,
+      "y": 0.451,
+      "name": "снюс"
+    }
+  ]
+};
+
 const MY_DISCORD_ID = "804618528078168066";
 
 const MY_FALLBACK = {
