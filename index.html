@@ -8,10 +8,10 @@
 <meta http-equiv="Expires" content="0">
 <title>MrNevil</title>
 <!-- превью ссылки в Discord, Telegram и т.п. -->
-<meta name="description" content="Мои соцсети">
+<meta name="description" content="Мои соц сети">
 <meta property="og:type" content="website">
 <meta property="og:title" content="MrNevil">
-<meta property="og:description" content="Мои соцсети">
+<meta property="og:description" content="Мои соц сети">
 <meta property="og:url" content="https://nemrnevil.github.io/NevilWebSite/">
 <meta property="og:image" content="https://nemrnevil.github.io/NevilWebSite/avatar.png">
 <meta name="twitter:card" content="summary">
@@ -1060,6 +1060,39 @@ body.light-theme .dc .dc-head img{ border-color:#fff; }
   .dc .dc-head::before{ content:""; position:absolute; left:-8px; top:-73px; width:100px; height:100px; box-sizing:border-box; border-radius:50%; border:2px solid #2c2c30; background:#0b0b0e; clip-path:inset(0 0 calc(50% - 1px) 0); }
   body.light-theme .dc .dc-head::before{ border-color:#cfcfd4; background:#f2f2f4; }
 }
+/* телефон и узкое окно: фото сверху, карточка под ними */
+@media (max-width:1099px){
+  .page:nth-child(2){ display:flex; flex-direction:column; align-items:center; overflow-y:auto; padding:16px 14px 56px; box-sizing:border-box; touch-action:pan-y; }
+  .gallery{ position:relative; inset:auto; flex:none; width:100%; max-width:720px; aspect-ratio:16/9; margin:auto 0 0; }
+  .gal-nav{ width:36px; height:36px; font-size:22px; }
+  .gal-nav.prev{ left:8px; } .gal-nav.next{ right:8px; }
+  .dc, body.light-theme .dc{ display:flex; flex-direction:column; gap:12px; position:relative; flex:none; width:100%; max-width:420px; margin:104px 0 auto; padding:22px; box-sizing:border-box; border-radius:18px; border:2px solid #2c2c30; background:#0b0b0e; color:#fff; }
+  body.light-theme .dc{ border-color:#cfcfd4; background:#f2f2f4; color:#111; }
+  .dc .dc-head img, body.light-theme .dc .dc-head img{ position:relative; z-index:1; margin-top:-65px; border:0; }
+  .dc .dc-head::before{ content:""; position:absolute; left:-8px; top:-73px; width:100px; height:100px; box-sizing:border-box; border-radius:50%; border:2px solid #2c2c30; background:#0b0b0e; clip-path:inset(0 0 calc(50% - 1px) 0); }
+  body.light-theme .dc .dc-head::before{ border-color:#cfcfd4; background:#f2f2f4; }
+}
+/* рулетка на телефоне: всё на одном экране */
+.rp-chips{ display:none; }
+@media (max-width:700px){
+  .roulette-panel{ height:100%; padding:40px 12px 14px; overflow-x:hidden; overflow-y:auto; }
+  .rp-main{ display:flex; flex-direction:column; align-items:stretch; gap:8px; flex:none; }
+  .rp-wheel-wrap{ display:contents; }
+  .rp-wheel{ flex:none; align-self:center; width:min(92vw, 360px); height:min(92vw, 360px); margin-top:0; }
+  .rp-wheel-result{ text-align:center; font-size:20px; }
+  .rp-table-wrap{ flex:none; display:flex; flex-direction:column; justify-content:flex-start; height:auto; min-height:0; min-width:0; }
+  .rp-chips{ display:flex; gap:6px; margin-bottom:8px; }
+  .rp-chips button{ flex:1; padding:6px; border-radius:10px; border:1px solid rgba(128,128,128,.35); background:none; color:inherit; font:inherit; font-size:13px; }
+  .rp-chips button.on{ background:#e8e8ec; color:#111; font-weight:700; }
+  body:not(.light-theme) .rp-chips{ color:#fff; }
+  .rp-table{ flex:none; height:auto; margin:0 0 6px; gap:4px; grid-template-columns:1.1fr 1fr repeat(3, 1.4fr); grid-template-rows:repeat(14, 46px); }
+  .rp-table .rp-cell{ grid-row:var(--mr) !important; grid-column:var(--mc) !important; min-width:0; min-height:0; padding:0; border-radius:8px; text-align:center; font-size:15px; }
+  .rp-table .rp-cell:not(.side):not(.empty){ font-weight:700; }
+  .rp-table .rp-cell.empty{ display:none; }
+  .rp-spin-btn{ order:3; flex:none; align-self:stretch; box-sizing:border-box; width:auto; max-width:none; margin:0; position:sticky; bottom:0; z-index:5; background:#1b1b22; color:#fff; box-shadow:0 -6px 18px rgba(0,0,0,.6); }
+  .rp-footer{ display:none; }
+  body:has(.roulette-panel.open) .sound-control, body:has(.roulette-panel.open) .theme-toggle{ opacity:0 !important; visibility:hidden !important; }
+}
 </style></style>
 </head>
 <body>
@@ -1088,7 +1121,6 @@ body.light-theme .dc .dc-head img{ border-color:#fff; }
 </section>
 <section class="page">
   <!-- вторая страница: сюда добавляй новое -->
-  <aside class="dc" id="dc"></aside>
   <div class="gallery" id="gallery">
     <img id="galImg" alt="фото" draggable="false">
     <div class="gal-msg" id="galMsg"></div>
@@ -1096,6 +1128,7 @@ body.light-theme .dc .dc-head img{ border-color:#fff; }
     <button class="gal-nav next" aria-label="Вперёд">›</button>
     <div class="gal-count" id="galCount"></div>
   </div>
+  <aside class="dc" id="dc"></aside>
 </section>
 </div>
 <div class="page-dots" id="pageDots"><button aria-label="Страница 1" class="on"></button><button aria-label="Страница 2"></button></div>
@@ -1139,6 +1172,10 @@ body.light-theme .dc .dc-head img{ border-color:#fff; }
         <span>Баланс</span>
         <b id="balanceEl">1000 ₽</b>
         <span class="balance-float" id="balanceFloat"></span>
+      </div>
+      <div class="rp-chips" id="chips">
+        <button data-v="10" class="on">Ставка 10 ₽</button>
+        <button data-v="100">Ставка 100 ₽</button>
       </div>
       <div class="rp-table" id="betTable"></div>
       <div class="rp-bet-info">
@@ -1734,6 +1771,16 @@ function render() {
       div.className = 'rp-cell';
       div.style.gridRow = c.row;
       div.style.gridColumn = c.col;
+      // для телефона: свои места в вертикальном столе
+      // колонки: прочие ставки | дюжины | три колонки чисел
+      const down = v => String(v).split('/').map(t => t.includes('span') ? t.trim() : parseInt(t, 10) + 1).join(' / ');
+      const r = parseInt(c.row, 10);
+      let mr = down(c.col), mc = 6 - r;          // числа
+      if (r === 4) { mr = '1'; mc = '3 / 6'; }   // ноль
+      if (r === 5) mc = '2';                     // дюжины
+      if (r === 6) mc = '1';                     // остальные
+      div.style.setProperty('--mr', mr);
+      div.style.setProperty('--mc', mc);
       if (c.side) div.classList.add('side');
       if (c.green) div.classList.add('green');
       else if (typeof c.value === 'number' && c.type === 'number') {
@@ -1753,7 +1800,7 @@ function render() {
       div.dataset.idx = idx;
 
       if (c.type !== 'empty') {
-        div.addEventListener('click', (e) => { e.preventDefault(); placeBet(idx, e.shiftKey ? 100 : 10); });
+        div.addEventListener('click', (e) => { e.preventDefault(); placeBet(idx, e.shiftKey ? 100 : Number(document.querySelector('#chips .on').dataset.v)); });
         div.addEventListener('mousedown', (e) => { if (e.shiftKey) e.preventDefault(); });
         div.addEventListener('contextmenu', (e) => { e.preventDefault(); removeBet(idx); });
       }
@@ -1992,6 +2039,8 @@ function render() {
   window.addEventListener('touchend', e => {
     if (blocked() || e.target.tagName === 'INPUT') return;
     const dx = startX - e.changedTouches[0].clientX, dy = startY - e.changedTouches[0].clientY;
+    const sec = e.target.closest && e.target.closest('.page');
+    if (Math.abs(dy) >= Math.abs(dx) && sec && sec.scrollHeight > sec.clientHeight + 2) return;
     const d = Math.abs(dx) > Math.abs(dy) ? dx : dy;
     if (Math.abs(d) > 60) go(page + Math.sign(d));
   }, { passive: true });
@@ -2215,6 +2264,20 @@ window.addEventListener('load', () => {
     poll();
     if (Date.now() - heard > 90000) socket.close();
   });
+});
+</script>
+
+<script>
+// выбор размера ставки на телефоне
+document.querySelectorAll('#chips button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#chips button').forEach(x => x.classList.toggle('on', x === b));
+}));
+</script>
+
+<script>
+// на телефоне при запуске возвращаемся к колесу, чтобы было видно, что выпало
+document.getElementById('spinBtn').addEventListener('click', () => {
+  if (matchMedia('(max-width:700px)').matches) document.getElementById('roulettePanel').scrollTo({ top:0, behavior:'smooth' });
 });
 </script>
 
