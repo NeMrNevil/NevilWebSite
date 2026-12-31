@@ -2113,7 +2113,7 @@ window.addEventListener('load', () => {
   }
   function row(cls, picture, title, lines){
     const r = el('div', cls), t = el('div', 'dc-text');
-    if (picture) { const i = el('img'); i.alt = ''; i.src = picture; i.onerror = () => i.remove(); r.append(i); }
+    if (picture) { const i = el('img'); i.alt = ''; i.src = picture; i.onerror = () => { if (cls === 'dc-head' && i.getAttribute('src') !== MY_AVATAR) i.src = MY_AVATAR; else i.remove(); }; r.append(i); }
     t.append(el('b', '', title));
     lines.filter(Boolean).forEach(l => t.append(el('span', '', l)));
     r.append(t);
@@ -2168,6 +2168,21 @@ window.addEventListener('load', () => {
     };
     ws.onclose = () => { if (ws === socket) { clearInterval(beat); setTimeout(connect, 5000); } };
   }
+  // если Discord недоступен (например, заблокирован): карточка из своих файлов
+  function fallback(){
+    const f = typeof MY_FALLBACK !== 'undefined' ? MY_FALLBACK : {};
+    const [label, color] = states[f.status] || states.offline;
+    const head = row('dc-head', f.avatar || MY_AVATAR, f.name || MY_NAME, [f.username && '@' + f.username, f.text]);
+    const status = el('span', '', f.statusText || label), dot = el('i', 'dc-dot');
+    dot.style.background = color;
+    status.prepend(dot);
+    head.lastChild.append(status);
+    const blocks = (f.blocks || []).map(b => row('dc-act', b.image, b.title, b.lines || []));
+    const link = el('a', 'dc-act', 'Профиль в Discord');
+    link.href = MY_LINKS.discord; link.target = '_blank'; link.rel = 'noopener';
+    link.style.color = 'inherit';
+    box.replaceChildren(head, ...blocks, link);
+  }
   // запасной вариант: обычный запрос
   async function poll(){
     try {
@@ -2175,7 +2190,7 @@ window.addEventListener('load', () => {
       const json = await res.json();
       if (json.success) render(json.data);
     } catch (e) {
-      if (!last) box.replaceChildren(el('div', 'dc-text', 'статус Discord сейчас недоступен'));
+      if (!last) fallback();
     }
   }
   box.replaceChildren(el('div', 'dc-text', 'загрузка статуса...'));

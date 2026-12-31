@@ -39,3 +39,17 @@ const MY_DISCORD_ID = "804618528078168066";
 const MY_PROFILE = {
   banner: "banner.png",
 };
+
+
+// Запасная карточка: её видят те, у кого не грузится Discord
+const MY_FALLBACK = {
+  avatar: "avatar.png",
+  name: "nevil",
+  username: "mrnevil",
+  text: "stop racism✊🏻✊🏼✊🏽✊🏾✊🏿(verity✊)",          // строка под ником, можно ""
+  status: "online",             // online, idle, dnd или offline
+  statusText: "ты в России брух живой статус недоступен",
+  blocks: [                     // блоки снизу, как игра или музыка; можно []
+    { title: "Minecraft", lines: ["играю с друзьями"], image: "" },
+  ],
+};
