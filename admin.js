@@ -162,10 +162,7 @@ body.editing #displayName,body.editing #displayHint,body.editing .card img,body.
     if (!d.tag) {
       const name = prompt('Кто это?');
       if (name) G.tags[key] = [...arr, { ...point(e), name }];
-    } else if (!d.moved) {
-      const name = prompt('Имя (оставь пустым, чтобы убрать отметку)', arr[d.i].name);
-      if (name === '') arr.splice(d.i, 1); else if (name) arr[d.i].name = name;
-    }
+    } else if (!d.moved) tagMenu(key, arr[d.i]);
     G.draw();
   });
 
@@ -174,12 +171,13 @@ body.editing #displayName,body.editing #displayHint,body.editing .card img,body.
     const tag = e.target.closest('.tag');
     if (!tag) return;
     e.preventDefault(); e.stopPropagation();
-    const t = G.tags[G.current()][+tag.dataset.i];
-    t.s = Math.round(Math.max(0.02, Math.min(0.4, (t.s || 0.045) * (e.deltaY < 0 ? 1.1 : 1 / 1.1))) * 1000) / 1000;
+    const t = G.tags[G.current()][+tag.dataset.i], k = e.deltaY < 0 ? 1.1 : 1 / 1.1;
+    const size = v => Math.round(Math.max(0.02, Math.min(0.6, v * k)) * 1000) / 1000;
+    t.w = size(t.w || t.s || 0.045); t.h = size(t.h || t.s || 0.045); delete t.s;
     G.draw();
   }, { passive:false, capture:true });
 
-  const note = el('p', { textContent:'Щёлкай по нику, аватарке, значкам и фото. Колесо над кругом меняет его размер' });
+  const note = el('p', { textContent:'Щёлкай по нику, аватарке, значкам и фото. Щелчок по кругу открывает его настройки' });
   const addPhoto = () => pick(true, files => {
     files.forEach(file => { const url = URL.createObjectURL(file); uploads.set(url, file); G.list.push(url); });
     if (files.length) G.show(G.list.length - 1);
@@ -190,6 +188,32 @@ body.editing #displayName,body.editing #displayHint,body.editing .card img,body.
     G.list.splice(G.list.indexOf(cur), 1); delete G.tags[cur]; uploads.delete(cur);
     if (G.list.length) G.show(0); else { G.img.hidden = true; G.draw(); }
   };
+
+  // настройки одной отметки
+  function tagMenu(key, t){
+    if ($('more')) $('more').remove();
+    const p = el('div', { id:'more' });
+    ['keydown','wheel','touchstart','touchend'].forEach(n => p.addEventListener(n, e => e.stopPropagation()));
+    p.style.cssText = 'inset:auto 12px 12px auto;margin:0;width:260px';
+    const add = (label, props, set) => {
+      const i = el('input', props);
+      i.oninput = () => { set(i); G.draw(); };
+      p.append(el('label', {}, label, i));
+    };
+    const pct = v => Math.round((v || t.s || 0.045) * 1000) / 10;
+    add('Имя', { value:t.name }, i => t.name = i.value);
+    add('Ширина', { type:'range', min:2, max:60, step:0.5, value:pct(t.w) }, i => { t.h = t.h || t.s || 0.045; t.w = i.value / 100; });
+    add('Высота', { type:'range', min:2, max:60, step:0.5, value:pct(t.h) }, i => { t.w = t.w || t.s || 0.045; t.h = i.value / 100; });
+    add('Форма: квадрат ↔ круг', { type:'range', min:0, max:50, value:t.r ?? 50 }, i => t.r = +i.value);
+    const clear = el('input', { type:'checkbox', checked:!!t.clear });
+    clear.style.cssText = 'display:inline;width:auto;margin-right:8px';
+    clear.onchange = () => { t.clear = clear.checked; G.draw(); };
+    p.append(el('label', {}, clear, 'Полностью прозрачный (видно только имя)'));
+    p.append(button('Готово', () => p.remove()), button('Убрать отметку', () => {
+      const arr = G.tags[key]; arr.splice(arr.indexOf(t), 1); p.remove(); G.draw();
+    }));
+    document.body.append(p);
+  }
 
   // то, чего на странице не видно
   function more(){

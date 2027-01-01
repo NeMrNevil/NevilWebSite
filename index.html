@@ -1100,6 +1100,7 @@ body.light-theme .dc .dc-head img{ border-color:#fff; }
 .tag span{ position:absolute; left:50%; top:100%; transform-origin:top center; white-space:nowrap; padding:5px 11px; border-radius:8px; background:rgba(0,0,0,.75); color:#fff; font-size:13px; opacity:0; transition:opacity .15s; pointer-events:none; }
 .tag:hover, .tag:focus{ border-color:rgba(255,255,255,.45); }
 .tag:hover span, .tag:focus span, body.editing .tag span{ opacity:1; }
+body:not(.editing) .tag.clear{ border-color:transparent; }
 body.editing .tag{ border:2px dashed rgba(255,255,255,.8); cursor:move; touch-action:none; }
 body.editing .gallery img{ cursor:crosshair; }
 </style></style>
@@ -2092,7 +2093,10 @@ window.addEventListener('load', () => {
       d.style.left = a.left + t.x * a.width + 'px';
       d.style.top = a.top + t.y * a.height + 'px';
       // размер круга: доля от ширины картинки
-      d.style.width = d.style.height = (t.s || 0.045) * a.width + 'px';
+      d.style.width = (t.w || t.s || 0.045) * a.width + 'px';
+      d.style.height = (t.h || t.s || 0.045) * a.width + 'px';
+      d.style.borderRadius = (t.r ?? 50) + '%';
+      if (t.clear) d.classList.add('clear');
       label.style.transform = `translate(-50%, 4px) scale(${1 / z})`;
       label.textContent = t.name;
       d.append(label); layer.append(d);
