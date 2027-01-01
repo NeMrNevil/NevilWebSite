@@ -1093,6 +1093,15 @@ body.light-theme .dc .dc-head img{ border-color:#fff; }
   .rp-footer{ display:none; }
   body:has(.roulette-panel.open) .sound-control, body:has(.roulette-panel.open) .theme-toggle{ opacity:0 !important; visibility:hidden !important; }
 }
+/* отметки людей на фото */
+#galTags{ position:absolute; inset:0; pointer-events:none; transition:transform .15s; }
+.gallery.drag #galTags{ transition:none; }
+.tag{ position:absolute; box-sizing:border-box; transform:translate(-50%,-50%); border:2px solid transparent; border-radius:50%; pointer-events:auto; outline:none; transition:border-color .15s; }
+.tag span{ position:absolute; left:50%; top:100%; transform-origin:top center; white-space:nowrap; padding:5px 11px; border-radius:8px; background:rgba(0,0,0,.75); color:#fff; font-size:13px; opacity:0; transition:opacity .15s; pointer-events:none; }
+.tag:hover, .tag:focus{ border-color:rgba(255,255,255,.45); }
+.tag:hover span, .tag:focus span, body.editing .tag span{ opacity:1; }
+body.editing .tag{ border:2px dashed rgba(255,255,255,.8); cursor:move; touch-action:none; }
+body.editing .gallery img{ cursor:crosshair; }
 </style></style>
 </head>
 <body>
@@ -1123,6 +1132,7 @@ body.light-theme .dc .dc-head img{ border-color:#fff; }
   <!-- вторая страница: сюда добавляй новое -->
   <div class="gallery" id="gallery">
     <img id="galImg" alt="фото" draggable="false">
+    <div id="galTags"></div>
     <div class="gal-msg" id="galMsg"></div>
     <button class="gal-nav prev" aria-label="Назад">‹</button>
     <button class="gal-nav next" aria-label="Вперёд">›</button>
@@ -2064,12 +2074,42 @@ window.addEventListener('load', () => {
   const navs = box.querySelectorAll('.gal-nav');
   let n = 0, z = 1, x = 0, y = 0, down = null, moved = false;
 
+  const layer = document.getElementById('galTags');
+  const allTags = typeof MY_TAGS !== 'undefined' ? MY_TAGS : {};
+  // где внутри рамки лежит сама картинка
+  function area(){
+    const bw = box.clientWidth, bh = box.clientHeight, k = Math.min(bw / img.naturalWidth, bh / img.naturalHeight);
+    const w = img.naturalWidth * k, h = img.naturalHeight * k;
+    return { left:(bw - w) / 2, top:(bh - h) / 2, width:w, height:h };
+  }
+  function tags(){
+    layer.replaceChildren();
+    if (!img.naturalWidth || img.hidden) return;
+    const a = area();
+    (allTags[list[n]] || []).forEach((t, i) => {
+      const d = document.createElement('div'), label = document.createElement('span');
+      d.className = 'tag'; d.tabIndex = 0; d.dataset.i = i;
+      d.style.left = a.left + t.x * a.width + 'px';
+      d.style.top = a.top + t.y * a.height + 'px';
+      // размер круга: доля от ширины картинки
+      d.style.width = d.style.height = (t.s || 0.045) * a.width + 'px';
+      label.style.transform = `translate(-50%, 4px) scale(${1 / z})`;
+      label.textContent = t.name;
+      d.append(label); layer.append(d);
+    });
+  }
+  img.addEventListener('load', draw);
+  window.addEventListener('resize', draw);
+  // доступ для режима редактирования
+  window.galleryApi = { box, img, layer, list, tags:allTags, area, draw, show, current:() => list[n] };
   function draw(){
     const mx = box.clientWidth * (z - 1) / 2, my = box.clientHeight * (z - 1) / 2;
     x = Math.max(-mx, Math.min(mx, x));
     y = Math.max(-my, Math.min(my, y));
     img.style.transform = `translate(${x}px, ${y}px) scale(${z})`;
     box.classList.toggle('zoomed', z > 1);
+    layer.style.transform = img.style.transform;
+    tags();
   }
   // приближение к точке под курсором
   function zoom(to, e){
@@ -2279,6 +2319,32 @@ document.querySelectorAll('#chips button').forEach(b => b.addEventListener('clic
 document.getElementById('spinBtn').addEventListener('click', () => {
   if (matchMedia('(max-width:700px)').matches) document.getElementById('roulettePanel').scrollTo({ top:0, behavior:'smooth' });
 });
+</script>
+
+<script>
+// вход в админку: стрелки по порядку или 5 раз нажать на ник
+(function(){
+  function show(){
+    if (window.openAdmin) return openAdmin();
+    const sc = document.createElement('script');
+    sc.src = 'admin.js?v=' + Date.now();
+    sc.onload = () => openAdmin();
+    document.head.appendChild(sc);
+  }
+  // свою комбинацию можно вписать тут
+  const code = 'ArrowRight ArrowRight ArrowDown ArrowUp ArrowLeft';
+  let typed = [], taps = 0, timer;
+  window.addEventListener('keydown', e => {
+    if (/INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    typed = [...typed, e.code].slice(-code.split(' ').length);
+    if (typed.join(' ') === code) { typed = []; show(); }
+  }, true);
+  document.getElementById('displayName').addEventListener('click', () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => taps = 0, 1500);
+    if (++taps === 5) { taps = 0; show(); }
+  });
+})();
 </script>
 
 </body>
