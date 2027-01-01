@@ -27,9 +27,13 @@ const MY_PHOTOS = [
 const MY_TAGS = {
   "photos/2.png": [
     {
-      "x": 0.681,
-      "y": 0.431,
-      "name": "снюс"
+      "x": 0.687,
+      "y": 0.416,
+      "name": "снюс",
+      "h": 0.165,
+      "w": 0.19,
+      "r": 0,
+      "clear": true
     }
   ]
 };
