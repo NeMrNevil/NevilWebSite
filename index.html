@@ -1453,8 +1453,11 @@ function render() {
 </script>
 
 <audio id="bgMusic" preload="auto">
-  <source src="music.mp3" type="audio/mpeg">
-</audio>
+  </audio>
+<script>
+// метка в адресе, чтобы после замены трека браузер не играл старый из кэша
+document.getElementById('bgMusic').src = 'music.mp3?v=' + Date.now();
+</script>
 
 <div class="sound-control">
   <button id="soundButton" class="sound-button" aria-label="Включить или выключить музыку">🔊</button>
