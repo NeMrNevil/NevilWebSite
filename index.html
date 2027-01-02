@@ -1150,7 +1150,6 @@ window.flyTrail = function(ctx, p, style){
     <div class="player">
       <button type="button" id="plBtn" aria-label="Играть или пауза">▶</button>
       <div class="pl-rows">
-        <canvas id="plEq" width="560" height="44" aria-hidden="true"></canvas>
         <input type="range" id="plSeek" min="0" max="1000" value="0" aria-label="Перемотка">
         <div class="pl-vol"><span id="plTime">0:00</span><input type="range" id="plVol" min="0" max="100" aria-label="Громкость"><span id="plPct"></span></div>
       </div>
@@ -2045,7 +2044,6 @@ document.getElementById('bgMusic').src = 'music.mp3?v=' + Date.now();
   });
   function tick(){
     analyser.getByteFrequencyData(data);
-    window.eqData = data;
     let bass = 0;
     for (let i = 1; i < 7; i++) bass += data[i];   // басы, примерно 40–300 Гц
     bass /= 6;
@@ -2439,31 +2437,6 @@ body.light-theme .player input[type=range]::-moz-range-thumb{ background:#111; b
   seek.addEventListener('input', () => { if (music.duration) music.currentTime = seek.value / 1000 * music.duration; fill(seek); });
   vol.addEventListener('input', () => { music.muted = false; music.volume = vol.value / 100; });
   icon(); volume();
-})();
-</script>
-
-<style>
-#plEq{ display:block; width:100%; height:22px; color:#fff; }
-body.light-theme #plEq{ color:#111; }
-</style>
-<script>
-// === ЭКВАЛАЙЗЕР ===
-(function(){
-  const c = document.getElementById('plEq'), ctx = c.getContext('2d'), music = document.getElementById('bgMusic');
-  const N = 32, h = new Array(N).fill(3);
-  (function draw(){
-    const data = window.eqData, step = c.width / N;
-    ctx.clearRect(0, 0, c.width, c.height);
-    ctx.fillStyle = getComputedStyle(c).color;
-    for (let i = 0; i < N; i++) {
-      // низкие частоты слева, высокие справа
-      const bin = Math.floor(2 + Math.pow(i / N, 1.7) * 220);
-      const v = data && !music.paused ? Math.pow(data[bin] / 255, 1.6) : 0;
-      h[i] += (Math.max(3, v * c.height) - h[i]) * 0.35;
-      ctx.fillRect(i * step + step * .2, c.height - h[i], step * .6, h[i]);
-    }
-    requestAnimationFrame(draw);
-  })();
 })();
 </script>
 
