@@ -1106,6 +1106,28 @@ body.editing .gallery img{ cursor:crosshair; }
 </style></style>
 </head>
 <body>
+<script>
+// после click to enter точки фона вылетают из центра на свои места
+window.flyStart = 0;
+window.fly = function(p, w, h){
+  p.px = p.sx; p.py = p.sy;
+  let k = 1;
+  if (window.flyStart) {
+    const t = Math.min(1, (performance.now() - window.flyStart) / (1100 + (p.r % 1) * 900));
+    k = 1 - Math.pow(1 - t, 3);
+  }
+  p.sx = w / 2 + (p.x - w / 2) * k;
+  p.sy = h / 2 + (p.y - h / 2) * k;
+  p.flying = k < .995;
+};
+// линии между точками появляются, когда они долетают
+window.flyLines = () => window.flyStart ? Math.pow(Math.min(1, (performance.now() - window.flyStart) / 2000), 3) : 1;
+window.flyTrail = function(ctx, p, style){
+  if (!p.flying || p.px === undefined) return;
+  ctx.strokeStyle = style; ctx.lineWidth = p.r * 1.6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(p.px - (p.sx - p.px), p.py - (p.sy - p.py)); ctx.lineTo(p.sx, p.sy); ctx.stroke();
+};
+</script>
 <canvas id="interactiveParticles"></canvas>
 
 <div class="overlay" id="overlay" onclick="this.classList.add('hidden')">
@@ -1125,6 +1147,14 @@ body.editing .gallery img{ cursor:crosshair; }
     <div class="hint" id="displayHint">click to enter...</div>
     <div class="name" id="displayName">MrNevil</div>
     <div class="socials" id="socials"></div>
+    <div class="player">
+      <button type="button" id="plBtn" aria-label="Играть или пауза">▶</button>
+      <div class="pl-rows">
+        <canvas id="plEq" width="560" height="44" aria-hidden="true"></canvas>
+        <input type="range" id="plSeek" min="0" max="1000" value="0" aria-label="Перемотка">
+        <div class="pl-vol"><span id="plTime">0:00</span><input type="range" id="plVol" min="0" max="100" aria-label="Громкость"><span id="plPct"></span></div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -1368,9 +1398,11 @@ function draw() {
 
     const pulse = 0.55 + Math.sin(time * 1.5 + p.phase) * 0.45;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, p.r * (1 + beat * 1.5), 0, Math.PI * 2);
+    window.fly(p, w, h);
+    ctx.arc(p.sx, p.sy, p.r * (1 + beat * 1.5), 0, Math.PI * 2);
     ctx.fillStyle = `rgba(${baseCol},${p.a * pulse})`;
     ctx.fill();
+    window.flyTrail(ctx, p, ctx.fillStyle);
   });
 
   for (let i = 0; i < particles.length; i++) {
@@ -1379,10 +1411,10 @@ function draw() {
       const dx = a.x - b.x, dy = a.y - b.y;
       const dist = Math.sqrt(dx * dx + dy * dy);
       if (dist < 125) {
-        const alpha = (1 - dist / 125) * 0.10;
+        const alpha = (1 - dist / 125) * 0.10 * window.flyLines();
         ctx.beginPath();
-        ctx.moveTo(a.x, a.y);
-        ctx.lineTo(b.x, b.y);
+        ctx.moveTo(a.sx, a.sy);
+        ctx.lineTo(b.sx, b.sy);
         ctx.strokeStyle = `rgba(${baseCol},${alpha})`;
         ctx.lineWidth = 0.7;
         ctx.stroke();
@@ -1406,6 +1438,7 @@ function draw() {
 
   requestAnimationFrame(draw);
 }
+
 draw();
 
 const SOCIALS = [
@@ -1462,7 +1495,7 @@ document.getElementById('bgMusic').src = 'music.mp3?v=' + Date.now();
 <div class="sound-control">
   <button id="soundButton" class="sound-button" aria-label="Включить или выключить музыку">🔊</button>
   <div class="volume-wrap">
-    <input id="volumeSlider" class="volume-slider" type="range" min="0" max="1" step="0.01" value="0.30" aria-label="Громкость">
+    <input id="volumeSlider" class="volume-slider" type="range" min="0" max="1" step="0.01" value="0.20" aria-label="Громкость">
   </div>
 </div>
 
@@ -1472,7 +1505,7 @@ document.getElementById('bgMusic').src = 'music.mp3?v=' + Date.now();
   const button = document.getElementById("soundButton");
   const slider = document.getElementById("volumeSlider");
   if (!music || !button || !slider) return;
-  music.volume = 0.30;
+  music.volume = 0.20;
   function updateIcon() {
     if (music.paused || music.volume === 0) button.textContent = "🔇";
     else if (music.volume < 0.5) button.textContent = "🔉";
@@ -1562,9 +1595,11 @@ document.getElementById('bgMusic').src = 'music.mp3?v=' + Date.now();
         }
       }
       ctx.beginPath();
-      ctx.arc(p.x,p.y,p.r * (1 + beat * 1.6),0,Math.PI*2);
+      window.fly(p, w, h);
+      ctx.arc(p.sx,p.sy,p.r * (1 + beat * 1.6),0,Math.PI*2);
       ctx.fillStyle = `rgba(${col},${alpha})`;
       ctx.fill();
+      window.flyTrail(ctx, p, ctx.fillStyle);
     }
     for(let i=0;i<particles.length;i++){
       for(let j=i+1;j<particles.length;j++){
@@ -1572,12 +1607,12 @@ document.getElementById('bgMusic').src = 'music.mp3?v=' + Date.now();
         const dx=a.x-b.x, dy=a.y-b.y;
         const dist=Math.hypot(dx,dy);
         if(dist < 115){
-          const al=(1-dist/115)*(.14 + beat * .18);
+          const al=(1-dist/115)*(.14 + beat * .18) * window.flyLines();
           ctx.strokeStyle=`rgba(${col},${al})`;
           ctx.lineWidth=1;
           ctx.beginPath();
-          ctx.moveTo(a.x,a.y);
-          ctx.lineTo(b.x,b.y);
+          ctx.moveTo(a.sx,a.sy);
+          ctx.lineTo(b.sx,b.sy);
           ctx.stroke();
         }
       }
@@ -2010,6 +2045,7 @@ document.getElementById('bgMusic').src = 'music.mp3?v=' + Date.now();
   });
   function tick(){
     analyser.getByteFrequencyData(data);
+    window.eqData = data;
     let bass = 0;
     for (let i = 1; i < 7; i++) bass += data[i];   // басы, примерно 40–300 Гц
     bass /= 6;
@@ -2351,6 +2387,83 @@ document.getElementById('spinBtn').addEventListener('click', () => {
     timer = setTimeout(() => taps = 0, 1500);
     if (++taps === 5) { taps = 0; show(); }
   });
+})();
+</script>
+
+<script>
+document.getElementById('overlay').addEventListener('click', () => {
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) window.flyStart = performance.now();
+}, { once:true });
+</script>
+
+<style>
+/* плеер внутри карточки */
+.player{ display:flex; align-items:center; gap:14px; width:100%; box-sizing:border-box; margin-top:18px; padding:10px 14px; border-radius:14px; border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.04); color:#fff; text-align:left; }
+.pl-rows{ flex:1; min-width:0; display:flex; flex-direction:column; gap:10px; }
+.pl-vol{ display:flex; align-items:center; gap:10px; font-size:11px; opacity:.65; }
+.pl-vol input{ flex:1; min-width:0; }
+.pl-vol span{ min-width:30px; }
+#plBtn{ flex:none; width:36px; height:36px; border:0; border-radius:50%; background:#f2f2f4; color:#111; font-size:13px; cursor:pointer; }
+.player input[type=range]{ -webkit-appearance:none; appearance:none; width:100%; height:4px; margin:0; border-radius:4px; cursor:pointer; background:linear-gradient(90deg, currentColor var(--v,0%), rgba(128,128,128,.35) var(--v,0%)); }
+.player input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:12px; height:12px; border-radius:50%; background:currentColor; }
+.player input[type=range]::-moz-range-thumb{ width:12px; height:12px; border:0; border-radius:50%; background:currentColor; }
+body.light-theme .player{ color:#111; border-color:rgba(0,0,0,.12); background:rgba(0,0,0,.04); }
+body.light-theme #plBtn{ background:#111; color:#fff; }
+.sound-control{ display:none !important; }
+.theme-toggle{ top:20px; }
+/* крупные заметные ползунки */
+.player input[type=range]{ color:#fff; height:6px; }
+.player input[type=range]::-webkit-slider-thumb{ width:16px; height:16px; background:#fff; box-shadow:0 0 0 3px rgba(255,255,255,.25), 0 1px 4px #000; }
+.player input[type=range]::-moz-range-thumb{ width:16px; height:16px; background:#fff; box-shadow:0 0 0 3px rgba(255,255,255,.25), 0 1px 4px #000; }
+body.light-theme .player input[type=range]{ color:#111; }
+body.light-theme .player input[type=range]::-webkit-slider-thumb{ background:#111; box-shadow:0 0 0 3px rgba(0,0,0,.18); }
+body.light-theme .player input[type=range]::-moz-range-thumb{ background:#111; box-shadow:0 0 0 3px rgba(0,0,0,.18); }
+.pl-vol{ opacity:1; } .pl-vol span{ opacity:.65; }
+</style>
+<script>
+(function(){
+  const music = document.getElementById('bgMusic'), $ = id => document.getElementById(id);
+  const btn = $('plBtn'), seek = $('plSeek'), vol = $('plVol');
+  const fill = i => i.style.setProperty('--v', (i.value / i.max * 100) + '%');
+  const icon = () => btn.textContent = music.paused ? '▶' : '❚❚';
+  const volume = () => { vol.value = Math.round(music.volume * 100); $('plPct').textContent = vol.value + '%'; fill(vol); };
+  btn.addEventListener('click', () => music.paused ? music.play().catch(() => {}) : music.pause());
+  music.addEventListener('play', icon);
+  music.addEventListener('pause', icon);
+  music.addEventListener('volumechange', volume);
+  music.addEventListener('timeupdate', () => {
+    const t = Math.floor(music.currentTime);
+    $('plTime').textContent = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+    if (music.duration) { seek.value = music.currentTime / music.duration * 1000; fill(seek); }
+  });
+  seek.addEventListener('input', () => { if (music.duration) music.currentTime = seek.value / 1000 * music.duration; fill(seek); });
+  vol.addEventListener('input', () => { music.muted = false; music.volume = vol.value / 100; });
+  icon(); volume();
+})();
+</script>
+
+<style>
+#plEq{ display:block; width:100%; height:22px; color:#fff; }
+body.light-theme #plEq{ color:#111; }
+</style>
+<script>
+// === ЭКВАЛАЙЗЕР ===
+(function(){
+  const c = document.getElementById('plEq'), ctx = c.getContext('2d'), music = document.getElementById('bgMusic');
+  const N = 32, h = new Array(N).fill(3);
+  (function draw(){
+    const data = window.eqData, step = c.width / N;
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.fillStyle = getComputedStyle(c).color;
+    for (let i = 0; i < N; i++) {
+      // низкие частоты слева, высокие справа
+      const bin = Math.floor(2 + Math.pow(i / N, 1.7) * 220);
+      const v = data && !music.paused ? Math.pow(data[bin] / 255, 1.6) : 0;
+      h[i] += (Math.max(3, v * c.height) - h[i]) * 0.35;
+      ctx.fillRect(i * step + step * .2, c.height - h[i], step * .6, h[i]);
+    }
+    requestAnimationFrame(draw);
+  })();
 })();
 </script>
 
