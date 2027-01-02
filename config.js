@@ -10,7 +10,7 @@ const MY_LINKS = {
   "discord": "https://discord.com/users/X6T3dc4W",
   "namemc": "https://namemc.com/profile/MrNevil.2",
   "youtube": "https://www.youtube.com/@MrNev1l",
-  "telegram": "https://t.me/nevil_tganal",
+  "telegram": "https://t.me/nemrnevil",
   "twitch": "https://www.twitch.tv/mrnevil_",
   "kick": "https://kick.com/ТВОЙ_НИК",
   "github": "https://github.com/ТВОЙ_НИК",
